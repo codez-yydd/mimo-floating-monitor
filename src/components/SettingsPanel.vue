@@ -87,8 +87,6 @@ const form = reactive<AppConfig>({
   alwaysOnTop: true,
 })
 
-let transparencyTimer: ReturnType<typeof setTimeout> | null = null
-
 async function loadForm() {
   await store.loadConfig()
   Object.assign(form, store.config)
@@ -118,17 +116,14 @@ function formatTransparency(val: number) {
   return `${val}%`
 }
 
-function onTransparencyInput(val: number | number[]) {
+async function onTransparencyInput(val: number | number[]) {
   const level = Math.round(Number(Array.isArray(val) ? val[0] : val))
-  if (transparencyTimer) clearTimeout(transparencyTimer)
-  transparencyTimer = setTimeout(async () => {
-    try {
-      await invoke('set_transparency', { level })
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
-      ElMessage.error('设置透明背景失败: ' + msg)
-    }
-  }, 120)
+  try {
+    await invoke('set_transparency', { level })
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    ElMessage.error('设置透明背景失败: ' + msg)
+  }
 }
 
 async function save() {

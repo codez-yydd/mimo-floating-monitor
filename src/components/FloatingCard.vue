@@ -143,7 +143,7 @@ const chartData = computed(() => {
   --mimo-secondary: #60a5fa;
   --mimo-text: #e5e7eb;
   --mimo-muted: #64748b;
-  transition: opacity 0.2s, background 0.2s;
+  transition: opacity 0.2s, background 0.15s, border-color 0.15s, box-shadow 0.15s;
   cursor: grab;
   overflow: hidden;
 }

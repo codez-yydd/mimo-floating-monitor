@@ -201,11 +201,12 @@ async fn get_autostart(app: AppHandle) -> Result<bool, String> {
 fn apply_transparency(app: &AppHandle, transparency: u8) -> Result<(), String> {
     let transparency = transparency.min(100);
     if let Some(window) = app.get_webview_window("main") {
-        let color = if transparency >= 100 {
-            Some(Color(0, 0, 0, 0))
+        // Windows WebView2 下窗口背景 alpha 非 0 时几乎不透底，1~100% 保持全透明，
+        // 视觉遮罩完全由前端 CSS 卡片透明度控制
+        let color = if transparency == 0 {
+            Some(Color(0, 0, 0, 255))
         } else {
-            let alpha = ((100u16 - transparency as u16) * 255 / 100) as u8;
-            Some(Color(0, 0, 0, alpha))
+            Some(Color(0, 0, 0, 0))
         };
         window
             .set_background_color(color)
