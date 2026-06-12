@@ -152,4 +152,4 @@ mimo-floating-monitor/
 
 ## 开源协议
 
-MIT License — Copyright (c) 2026 Chacca
+MIT License — Copyright (c) 2026 小轩
