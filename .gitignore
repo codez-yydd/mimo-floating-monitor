@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Build output
+dist/
+src-tauri/target/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+*.localized
+
+# 本地配置（含敏感信息，禁止提交）
+*.local.json
+config.json
+last_snapshot.json
+
+# Tauri 产物
+src-tauri/WixTools/
+src-tauri/Frameworks/
+*.dmg
+*.exe
+*.msi
+*.app
+
+# TypeScript
+*.tsbuildinfo
+
+# 日志
+*.log
+
+# Claude Code
+.claude/
