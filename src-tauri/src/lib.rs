@@ -105,7 +105,9 @@ async fn set_transparency(
         config.transparency = level;
         config::save_config(&config)?;
     }
-    apply_transparency(&app, level)
+    apply_transparency(&app, level)?;
+    refresh_tray_menu(&app);
+    Ok(())
 }
 
 #[tauri::command]

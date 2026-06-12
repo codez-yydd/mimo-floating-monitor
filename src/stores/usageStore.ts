@@ -71,8 +71,6 @@ export const useUsageStore = defineStore('usage', () => {
     try {
       await invoke('save_config_cmd', { config: newConfig })
       config.value = { ...newConfig }
-      // 同步托盘菜单文字
-      try { await invoke('update_tray_menu') } catch {}
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
       console.error('[store] 保存配置失败')

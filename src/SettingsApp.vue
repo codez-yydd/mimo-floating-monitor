@@ -2,7 +2,7 @@
   <div class="settings-window">
     <header class="settings-header">
       <h1 class="settings-title">设置</h1>
-      <p class="settings-subtitle">MiMo Token Monitor 连接与窗口配置</p>
+      <p class="settings-subtitle">MiMo Token Monitor 连接与窗口配置（修改后立即生效）</p>
     </header>
 
     <main class="settings-body">
@@ -11,10 +11,7 @@
 
     <footer class="settings-footer">
       <el-button size="small" @click="onTest" :loading="testing">测试连接</el-button>
-      <div class="footer-right">
-        <el-button size="small" @click="onCancel">取消</el-button>
-        <el-button size="small" type="primary" @click="onSave" :loading="saving">保存</el-button>
-      </div>
+      <el-button size="small" @click="onClose">关闭</el-button>
     </footer>
   </div>
 </template>
@@ -25,25 +22,10 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import SettingsPanel from './components/SettingsPanel.vue'
 
 const panelRef = ref<InstanceType<typeof SettingsPanel> | null>(null)
-const saving = ref(false)
 const testing = ref(false)
 
-async function onCancel() {
+async function onClose() {
   await getCurrentWindow().close()
-}
-
-async function onSave() {
-  if (!panelRef.value) return
-  saving.value = true
-  try {
-    await panelRef.value.save()
-    await getCurrentWindow().close()
-  } catch (e) {
-    if (e instanceof Error && e.message === 'validation') return
-    console.error('[settings] 保存失败:', e)
-  } finally {
-    saving.value = false
-  }
 }
 
 async function onTest() {
@@ -114,11 +96,6 @@ body {
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.footer-right {
-  display: flex;
-  gap: 8px;
-}
-
 .settings-footer :deep(.el-button) {
   background: rgba(40, 40, 60, 0.8);
   border: 1px solid rgba(100, 200, 255, 0.15);
@@ -128,15 +105,5 @@ body {
 .settings-footer :deep(.el-button:hover) {
   border-color: rgba(100, 200, 255, 0.35);
   color: #5ce0d8;
-}
-
-.settings-footer :deep(.el-button--primary) {
-  background: rgba(92, 224, 216, 0.15);
-  border-color: rgba(92, 224, 216, 0.4);
-  color: #5ce0d8;
-}
-
-.settings-footer :deep(.el-button--primary:hover) {
-  background: rgba(92, 224, 216, 0.25);
 }
 </style>

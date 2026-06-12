@@ -12,6 +12,7 @@
         :rows="3"
         placeholder="xiaomichatbot_ph=...; api-platform_serviceToken=...; userId=..."
         size="small"
+        @blur="onCookieBlur"
       />
       <div class="form-tip">
         在 MiMo 控制台页面按 F12 打开开发者工具并刷新页面，在 Network 中找到
@@ -28,11 +29,12 @@
         :step="10"
         size="small"
         style="width: 100%"
+        @change="onRefreshIntervalChange"
       />
     </el-form-item>
 
     <el-form-item label="点击穿透">
-      <el-switch v-model="form.clickThrough" size="small" />
+      <el-switch v-model="form.clickThrough" size="small" @change="onClickThroughChange" />
       <div class="form-tip">开启后鼠标点击穿透悬浮窗，通过托盘可关闭</div>
     </el-form-item>
 
@@ -41,7 +43,7 @@
     </el-form-item>
 
     <el-form-item label="始终置顶">
-      <el-switch v-model="form.alwaysOnTop" size="small" />
+      <el-switch v-model="form.alwaysOnTop" size="small" @change="onAlwaysOnTopChange" />
     </el-form-item>
 
     <el-form-item label="背景透明">
@@ -58,13 +60,15 @@
         />
         <span class="transparency-value">{{ form.transparency }}%</span>
       </div>
-      <div class="form-tip">0% 完全不透明，100% 完全透明（作用于悬浮窗）</div>
+      <div class="form-tip">0% 完全不透明，100% 完全透明（作用于悬浮窗），修改后立即生效</div>
     </el-form-item>
   </el-form>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 import { ElMessage } from 'element-plus'
 import { invoke } from '@tauri-apps/api/core'
 import { useUsageStore } from '../stores/usageStore'
@@ -87,6 +91,9 @@ const form = reactive<AppConfig>({
   alwaysOnTop: true,
 })
 
+let unlistenFns: UnlistenFn[] = []
+let unlistenFocus: (() => void) | null = null
+
 async function loadForm() {
   await store.loadConfig()
   Object.assign(form, store.config)
@@ -96,9 +103,79 @@ async function loadForm() {
   } catch { /* ignore */ }
 }
 
-onMounted(() => {
-  void loadForm()
+async function persistConfig() {
+  form.apiUrl = form.apiUrl || DEFAULT_API_URL
+  await store.saveConfig({ ...form })
+}
+
+onMounted(async () => {
+  await loadForm()
+
+  const win = getCurrentWindow()
+  unlistenFocus = await win.onFocusChanged(({ payload: focused }) => {
+    if (focused) void loadForm()
+  })
+
+  unlistenFns.push(
+    await listen<boolean>('toggle-click-through', (e) => {
+      form.clickThrough = e.payload
+    }),
+    await listen<number>('transparency-changed', (e) => {
+      form.transparency = e.payload
+    }),
+    await listen('config-changed', () => {
+      void loadForm()
+    }),
+  )
 })
+
+onUnmounted(() => {
+  unlistenFocus?.()
+  unlistenFns.forEach((fn) => fn())
+})
+
+async function onCookieBlur() {
+  if (!form.cookie.trim()) return
+  try {
+    await persistConfig()
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    ElMessage.error('保存 Cookie 失败: ' + msg)
+  }
+}
+
+async function onRefreshIntervalChange(val: number | undefined) {
+  if (val == null) return
+  try {
+    await persistConfig()
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    ElMessage.error('保存刷新间隔失败: ' + msg)
+    void loadForm()
+  }
+}
+
+async function onClickThroughChange(val: boolean | string | number) {
+  const enabled = Boolean(val)
+  try {
+    await invoke('set_click_through', { enabled })
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    ElMessage.error('设置点击穿透失败: ' + msg)
+    form.clickThrough = !enabled
+  }
+}
+
+async function onAlwaysOnTopChange(val: boolean | string | number) {
+  const enabled = Boolean(val)
+  try {
+    await invoke('set_always_on_top', { enabled })
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    ElMessage.error('设置置顶失败: ' + msg)
+    form.alwaysOnTop = !enabled
+  }
+}
 
 async function onAutoStartChange(val: boolean | string | number) {
   const enabled = Boolean(val)
@@ -123,20 +200,8 @@ async function onTransparencyInput(val: number | number[]) {
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
     ElMessage.error('设置透明背景失败: ' + msg)
+    void loadForm()
   }
-}
-
-async function save() {
-  if (!form.cookie) {
-    ElMessage.warning('请填写 Cookie')
-    throw new Error('validation')
-  }
-
-  form.apiUrl = form.apiUrl || DEFAULT_API_URL
-  await store.saveConfig({ ...form })
-  await invoke('set_click_through', { enabled: form.clickThrough })
-  await invoke('set_always_on_top', { enabled: form.alwaysOnTop })
-  ElMessage.success('配置已保存')
 }
 
 async function testConnection() {
@@ -145,9 +210,14 @@ async function testConnection() {
     return
   }
 
-  form.apiUrl = form.apiUrl || DEFAULT_API_URL
-  await store.saveConfig({ ...form })
-  await store.refreshUsage()
+  try {
+    await persistConfig()
+    await store.refreshUsage()
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    ElMessage.error('保存配置失败: ' + msg)
+    return
+  }
 
   if (store.lastError) {
     ElMessage.error('连接失败: ' + store.lastError)
@@ -156,7 +226,7 @@ async function testConnection() {
   }
 }
 
-defineExpose({ save, testConnection })
+defineExpose({ testConnection })
 </script>
 
 <style scoped>
