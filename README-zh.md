@@ -1,343 +1,155 @@
 # MiMo Token Monitor
 
-一个轻量级、跨平台的桌面悬浮窗工具，用于实时监控 MiMo Token Plan 额度使用情况。
-
 [English](README.md) | 简体中文
 
----
+一款毛玻璃风格的桌面悬浮窗工具，用于实时监控 MiMo Token Plan 额度使用情况。基于 Tauri 2 + Vue 3 构建。本项目由 MiMo v2.5 Pro 辅助开发。
 
 ## 功能特性
 
-### 实时额度监控
-
-在桌面实时查看 MiMo Token Plan 使用情况：
-
-* 已使用额度
-* 剩余额度
-* 总额度
-* 使用百分比
-
-支持：
-
-```text
-9.20B
-9,200,000,000
-```
-
-双格式显示。
-
----
-
-### Token 消耗趋势图
-
-基于 ECharts 构建。
-
-支持：
-
-* 按日统计
-* 按月统计
-* 平滑动画
-* 交互式 Tooltip
-* 完整日期显示
-* M / B 单位换算
-
-示例：
-
-```text
-2026-06-11
-
-消耗 Token
-
-1,142,820,082
-
-1,142.82M
-
-1.14B
-```
-
----
-
-### 毛玻璃悬浮窗
-
-支持：
-
-* 深色主题
-* 毛玻璃模糊效果
-* 背景透明度调节
-* 始终置顶
-
-适合作为长期桌面常驻监控工具。
-
----
-
-### 点击穿透
-
-开启后：
-
-* 窗口保持可见
-* 鼠标操作直接穿透悬浮窗
-* 不影响背后应用正常使用
-
-可通过托盘菜单快速开启或关闭。
-
----
-
-### 系统托盘常驻
-
-支持：
-
-* 显示 / 隐藏悬浮窗
-* 打开配置
-* 立即刷新
-* 吸附到右上角
-* 开机自启
-* 点击穿透
-* 始终置顶
-* 退出应用
-
----
-
-### 开机启动
-
-支持：
-
-* macOS
-* Windows
-
-系统登录后自动启动。
-
----
-
-### 窗口位置记忆
-
-自动保存窗口位置。
-
-支持：
-
-```text
-拖动窗口
-关闭应用
-重新启动
-恢复上次位置
-```
-
----
-
-### 离线缓存
-
-网络异常时：
-
-* 显示最近一次成功获取的数据
-* 恢复网络后自动刷新
-
-避免因网络波动导致监控失效。
-
----
+- **实时额度监控** — 实时追踪 Token Plan 余额与消耗
+- **Token 消耗趋势图** — 基于 ECharts 的交互式历史用量图表
+- **毛玻璃悬浮窗** — 精美半透明悬浮窗口，自然融入桌面
+- **点击穿透** — 需要时将鼠标事件传递至下层窗口
+- **系统托盘集成** — 最小化到托盘，提供快捷菜单操作
+- **开机自启** — 系统登录后自动启动
+- **窗口位置记忆** — 跨会话记忆窗口位置
+- **离线缓存** — 网络不可用时显示缓存数据
 
 ## 项目截图
 
-### 主界面
-
-![Dashboard](docs/images/dashboard.png)
-
-### 设置页面
-
-![Settings](docs/images/settings.png)
-
-### 托盘菜单
-
-![Tray Menu](docs/images/tray.png)
-
----
+| 主界面 | 设置页面 |
+|--------|----------|
+| ![Dashboard](docs/images/dashboard.png) | ![Settings](docs/images/settings.png) |
 
 ## 技术栈
 
-| 层级   | 技术                        |
-| ---- | ------------------------- |
-| 前端   | Vue 3 + TypeScript + Vite |
-| UI   | Element Plus              |
-| 图表   | ECharts + vue-echarts     |
-| 状态管理 | Pinia                     |
-| 桌面框架 | Tauri 2                   |
-| 后端   | Rust                      |
-
----
+| 层级 | 技术 |
+|------|------|
+| 前端 | Vue 3, TypeScript, Vite, Element Plus, ECharts, Pinia |
+| 后端 | Tauri 2, Rust |
 
 ## 环境要求
 
-* Node.js >= 18
-* Rust Stable
-* Tauri 2 运行环境
-
-macOS：
-
-```bash
-xcode-select --install
-```
-
-更多说明：
-
-https://v2.tauri.app/start/prerequisites/
-
----
+- Node.js >= 18
+- Rust Stable
+- Windows: Visual Studio Build Tools（安装"使用 C++ 的桌面开发"）
+- macOS: Xcode Command Line Tools
 
 ## 快速开始
 
-### 克隆项目
+### 1. 安装 Rust
+
+**Windows**
+
+```powershell
+winget install Rustlang.Rustup
+# 重启终端后执行
+rustup set profile minimal
+rustup toolchain install stable-x86_64-pc-windows-msvc
+rustup default stable-x86_64-pc-windows-msvc
+```
+
+**macOS**
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/mimo-floating-monitor.git
+brew install rustup-init
+rustup-init
+source "$HOME/.cargo/env"
+```
 
+### 2. 配置 Cargo 国内镜像（推荐）
+
+首次启动项目时需要下载大量 Rust 依赖，国内网络环境下速度较慢，建议提前配置镜像加速。
+
+创建或编辑 `~/.cargo/config.toml`（Windows 路径为 `C:\Users\你的用户名\.cargo\config.toml`）：
+
+```toml
+[source.crates-io]
+replace-with = "ustc"
+
+[source.ustc]
+registry = "sparse+https://mirrors.ustc.edu.cn/crates.io-index/"
+```
+
+> 也可以使用其他镜像源：清华 `sparse+https://mirrors.tuna.tsinghua.edu.cn/crates.io-index/`、字节 `sparse+https://rsproxy.cn/crates.io-index/`
+
+### 3. 安装依赖并启动
+
+```bash
+git clone https://github.com/Chacca/mimo-floating-monitor.git
 cd mimo-floating-monitor
-```
 
-### 安装依赖
+# 配置 npm 国内镜像（可选，加速前端依赖安装）
+npm config set registry https://registry.npmmirror.com
 
-```bash
 npm install
-```
-
-### 开发模式运行
-
-```bash
 npm run tauri dev
 ```
 
-### 构建发布版本
+### 4. 构建发布版本
 
 ```bash
 npm run tauri build
 ```
 
-构建产物位于：
-
-```text
-src-tauri/target/release/bundle/
-```
-
-生成：
-
-```text
-macOS:
-.app
-.dmg
-
-Windows:
-.exe
-.msi
-```
-
----
-
 ## 配置说明
 
-打开：
+| 配置项 | 说明 |
+|--------|------|
+| **Cookie** | 浏览器会话 Cookie，用于 MiMo 平台认证 |
+| **刷新间隔** | 数据轮询间隔（秒） |
+| **开机启动** | 系统登录后自动启动 |
+| **点击穿透** | 鼠标点击穿透悬浮窗 |
+| **始终置顶** | 窗口保持在所有窗口之上 |
+| **背景透明度** | 调节毛玻璃透明度 |
 
-```text
-托盘菜单
-→ 打开配置
+## 常见问题
+
+**`cargo metadata failed` / `cargo not found`**
+
+Rust 工具链未正确安装或未加入 PATH。安装完成后重启终端，若仍不行则重启电脑，再验证 `cargo --version`。
+
+**`link.exe not found`**
+
+未安装 Visual Studio Build Tools。前往 [下载页面](https://visualstudio.microsoft.com/downloads/) 安装"使用 C++ 的桌面开发"组件。
+
+**Rust 安装中断导致 `error reading rustc version`**
+
+```powershell
+rustup toolchain uninstall stable-x86_64-pc-windows-msvc
+rustup set profile minimal
+rustup toolchain install stable-x86_64-pc-windows-msvc
+rustup default stable-x86_64-pc-windows-msvc
 ```
-
-可配置项：
-
-| 配置项    | 说明          |
-| ------ | ----------- |
-| Cookie | MiMo 登录认证信息 |
-| 刷新间隔   | 自动刷新周期      |
-| 开机启动   | 系统登录自动启动    |
-| 点击穿透   | 鼠标穿透悬浮窗     |
-| 始终置顶   | 保持窗口最前      |
-| 背景透明度  | 调节窗口透明度     |
-
----
-
-## 认证说明
-
-当前版本通过浏览器登录态访问 MiMo 平台接口。
-
-首次使用需要从已登录浏览器获取认证信息。
-
-未来版本计划支持：
-
-* 自动读取浏览器登录态
-* 一键导入认证信息
-* 自动刷新认证状态
-
----
-
-## 路线图
-
-### v1.x
-
-* [x] MiMo额度监控
-* [x] Token消耗趋势图
-* [x] 开机启动
-* [x] 点击穿透
-* [x] 系统托盘
-* [x] 窗口位置记忆
-* [x] 右上角吸附
-
-### v2.x
-
-* [ ] Claude Code 使用量统计
-* [ ] Codex 使用量统计
-* [ ] 多账号支持
-* [ ] 数据导出
-* [ ] 自动浏览器认证
-
-### v3.x
-
-* [ ] macOS 小组件
-* [ ] Windows 小组件
-* [ ] 桌宠模式
-* [ ] Live2D
-* [ ] AI 使用量统一监控中心
-
----
 
 ## 项目结构
 
-```text
-mimo-floating-monitor
-├── src
-│   ├── components
-│   ├── composables
-│   ├── stores
-│   ├── utils
-│   ├── types
-│   ├── App.vue
-│   └── SettingsApp.vue
-│
-├── src-tauri
-│   ├── src
-│   │   ├── lib.rs
-│   │   ├── config.rs
-│   │   └── mimo_usage.rs
-│   │
-│   ├── icons
-│   └── tauri.conf.json
-│
-├── index.html
-├── settings.html
-├── package.json
-├── README.md
-└── README-zh.md
 ```
-
----
+mimo-floating-monitor/
+├── src/                          # Vue 3 前端
+│   ├── components/               # 页面组件
+│   ├── composables/              # 组合式函数
+│   ├── stores/                   # Pinia 状态管理
+│   ├── types/                    # TypeScript 类型定义
+│   ├── utils/                    # 工具函数
+│   ├── App.vue                   # 主窗口入口
+│   └── SettingsApp.vue           # 设置窗口入口
+├── src-tauri/                    # Rust 后端
+│   ├── src/
+│   │   ├── config.rs             # 配置管理
+│   │   ├── lib.rs                # Tauri 插件配置
+│   │   ├── main.rs               # 应用入口
+│   │   └── mimo_usage.rs         # MiMo API 客户端
+│   └── tauri.conf.json           # Tauri 配置
+├── index.html                    # 主窗口 HTML
+├── settings.html                 # 设置窗口 HTML
+└── package.json                  # Node.js 依赖
+```
 
 ## 免责声明
 
-本项目与小米（Xiaomi）及 MiMo 官方无任何关联。
-
-MiMo 及相关名称、商标归其对应权利人所有。
-
-本项目仅为独立开发的社区工具，旨在帮助用户更方便地查看和管理 MiMo Token Plan 使用情况。
-
----
+本项目与小米（Xiaomi）及 MiMo 官方**无任何关联**。MiMo 及相关商标归其对应权利人所有。本项目仅为独立开发的社区工具，旨在帮助用户查看和管理 Token Plan 使用情况。
 
 ## 开源协议
 
-MIT License
-
-Copyright (c) 2026 Chacca
+MIT License — Copyright (c) 2026 Chacca
