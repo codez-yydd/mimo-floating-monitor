@@ -1930,6 +1930,7 @@ dependencies = [
  "tauri-plugin-autostart",
  "tauri-plugin-store",
  "tokio",
+ "webview2-com",
  "window-vibrancy 0.7.1",
 ]
 

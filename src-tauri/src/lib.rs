@@ -162,6 +162,10 @@ fn open_settings_window_internal(app: &AppHandle) -> Result<(), String> {
         .build()
         .map_err(|e| format!("创建设置窗口失败: {}", e))?;
 
+    if let Some(window) = app.get_webview_window("settings") {
+        disable_webview_context_menu(&window);
+    }
+
     Ok(())
 }
 
@@ -196,6 +200,23 @@ async fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
 #[tauri::command]
 async fn get_autostart(app: AppHandle) -> Result<bool, String> {
     Ok(app.autolaunch().is_enabled().unwrap_or(false))
+}
+
+// ==================== 禁用 WebView 默认右键菜单 ====================
+
+/// 关闭 WebView2 内置右键菜单（刷新、另存为、打印等）
+fn disable_webview_context_menu(window: &tauri::WebviewWindow) {
+    let _ = window.with_webview(|webview| {
+        #[cfg(windows)]
+        unsafe {
+            use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings;
+            if let Ok(core) = webview.controller().CoreWebView2() {
+                if let Ok(settings) = core.Settings() {
+                    let _ = settings.SetAreDefaultContextMenusEnabled(false);
+                }
+            }
+        }
+    });
 }
 
 // ==================== 窗口透明 ====================
@@ -440,6 +461,11 @@ pub fn run() {
 
             // 恢复透明背景
             apply_transparency(&handle, initial_transparency).expect("设置透明背景失败");
+
+            // 禁用默认右键菜单
+            if let Some(window) = handle.get_webview_window("main") {
+                disable_webview_context_menu(&window);
+            }
 
             // 监听窗口移动
             if let Some(window) = handle.get_webview_window("main") {

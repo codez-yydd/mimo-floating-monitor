@@ -8,7 +8,10 @@ import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
 import 'element-plus/theme-chalk/dark/css-vars.css'
 import './composables/useWindowAnimation'
+import { disableContextMenu } from './utils/disableContextMenu'
 import App from './App.vue'
+
+disableContextMenu()
 
 const app = createApp(App)
 
