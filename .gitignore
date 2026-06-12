@@ -38,3 +38,6 @@ src-tauri/Frameworks/
 
 # Claude Code
 .claude/
+
+CLAUDE.md
+AGENTS.md
