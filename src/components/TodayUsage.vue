@@ -1,7 +1,7 @@
 <template>
   <div v-if="hasData" class="today-usage">
     <div class="today-header">
-      <span class="today-title">今日 Token</span>
+      <span class="today-title">最近消耗</span>
       <span class="today-total">{{ total }}</span>
     </div>
     <div class="today-legend">
@@ -21,6 +21,12 @@
       </div>
     </div>
   </div>
+  <div v-else-if="store.tokenUsageLoading" class="today-debug">
+    加载中...
+  </div>
+  <div v-else-if="store.chartError" class="today-debug">
+    {{ store.chartError }}
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -36,21 +42,18 @@ function abbrev(n: number): string {
   return String(n)
 }
 
-const todayStr = computed(() => {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const latestEntries = computed(() => {
+  if (store.tokenUsage.length === 0) return []
+  const latestDate = store.tokenUsage.reduce((max, e) => e.date > max ? e.date : max, store.tokenUsage[0].date)
+  return store.tokenUsage.filter(e => e.date === latestDate)
 })
 
-const todayEntries = computed(() =>
-  store.tokenUsage.filter(e => e.date === todayStr.value)
-)
+const hasData = computed(() => latestEntries.value.length > 0)
 
-const hasData = computed(() => todayEntries.value.length > 0)
-
-const total = computed(() => abbrev(todayEntries.value.reduce((s, e) => s + e.totalToken, 0)))
+const total = computed(() => abbrev(latestEntries.value.reduce((s, e) => s + e.totalToken, 0)))
 
 const modelList = computed(() =>
-  todayEntries.value.map(e => ({
+  latestEntries.value.map(e => ({
     model: e.model,
     totalToken: e.totalToken,
     inputHitToken: e.inputHitToken,
@@ -108,4 +111,9 @@ const modelList = computed(() =>
 .cell.hit { color: #a5f3fc; min-width: 42px; }
 .cell.miss { color: #fde68a; min-width: 42px; }
 .cell.out { color: #c4b5fd; min-width: 38px; }
+.today-debug {
+  font-size: 9px; color: #fbbf24; padding: 4px 8px;
+  background: rgba(251, 191, 36, 0.06); border-radius: 6px;
+  word-break: break-all; font-family: monospace;
+}
 </style>
