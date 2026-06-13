@@ -69,6 +69,9 @@ onMounted(async () => {
       store.stopAutoRefresh()
       store.startAutoRefresh()
       await store.refreshUsage()
+      const now = new Date()
+      store.fetchTokenUsage(now.getFullYear(), now.getMonth() + 1)
+      store.fetchYearlyUsage(now.getFullYear())
     }),
   )
 })

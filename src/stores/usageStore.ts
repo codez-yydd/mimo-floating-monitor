@@ -166,7 +166,10 @@ export const useUsageStore = defineStore('usage', () => {
     }, 1000)
 
     refreshTimer = setInterval(() => {
+      const now = new Date()
       refreshUsage()
+      fetchTokenUsage(now.getFullYear(), now.getMonth() + 1)
+      fetchYearlyUsage(now.getFullYear())
     }, config.value.refreshIntervalSeconds * 1000)
   }
 
