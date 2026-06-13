@@ -450,6 +450,14 @@ pub struct TokenUsageEntry {
     pub model: String,
     pub total_token: u64,
     pub request_count: u64,
+    #[serde(default)]
+    pub input_hit_token: u64,
+    #[serde(default)]
+    pub input_miss_token: u64,
+    #[serde(default)]
+    pub output_token: u64,
+    #[serde(default)]
+    pub input_audio_duration: u64,
 }
 
 /// POST 请求 token-plan/list 获取消耗明细
@@ -528,6 +536,10 @@ pub async fn fetch_token_usage(
                 model: item.get("model")?.as_str()?.to_string(),
                 total_token: item.get("totalToken")?.as_u64()?,
                 request_count: item.get("requestCount")?.as_u64().unwrap_or(0),
+                input_hit_token: item.get("inputHitToken").and_then(|v| v.as_u64()).unwrap_or(0),
+                input_miss_token: item.get("inputMissToken").and_then(|v| v.as_u64()).unwrap_or(0),
+                output_token: item.get("outputToken").and_then(|v| v.as_u64()).unwrap_or(0),
+                input_audio_duration: item.get("inputAudioDuration").and_then(|v| v.as_u64()).unwrap_or(0),
             })
         })
         .collect();

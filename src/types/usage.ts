@@ -52,6 +52,10 @@ export type TokenUsageEntry = {
   model: string
   totalToken: number
   requestCount: number
+  inputHitToken: number
+  inputMissToken: number
+  outputToken: number
+  inputAudioDuration: number
 }
 
 /**

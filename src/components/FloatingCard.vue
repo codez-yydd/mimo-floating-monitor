@@ -100,15 +100,28 @@ onUnmounted(() => {
 
 const chartData = computed(() => {
   if (chartMode.value === 'day') {
-    const map = new Map<string, number>()
+    const map = new Map<string, { total: number; models: Map<string, { totalToken: number; inputHitToken: number; inputMissToken: number; outputToken: number; requestCount: number }> }>()
     for (const e of store.tokenUsage) {
       const day = String(Number(e.date.slice(8)))
-      map.set(day, (map.get(day) ?? 0) + e.totalToken)
+      const prev = map.get(day) ?? { total: 0, models: new Map() }
+      prev.total += e.totalToken
+      const m = prev.models.get(e.model) ?? { totalToken: 0, inputHitToken: 0, inputMissToken: 0, outputToken: 0, requestCount: 0 }
+      m.totalToken += e.totalToken
+      m.inputHitToken += e.inputHitToken
+      m.inputMissToken += e.inputMissToken
+      m.outputToken += e.outputToken
+      m.requestCount += e.requestCount
+      prev.models.set(e.model, m)
+      map.set(day, prev)
     }
     return Array.from(map.entries())
       .sort((a, b) => Number(a[0]) - Number(b[0]))
       .slice(-12)
-      .map(([label, value]) => ({ label, value }))
+      .map(([label, d]) => ({
+        label,
+        value: d.total,
+        models: Array.from(d.models.entries()).map(([model, m]) => ({ model, ...m })),
+      }))
   } else {
     const map = new Map<string, number>()
     for (const e of store.yearlyUsage) {

@@ -18,11 +18,27 @@ import { formatTokenDetail } from '../utils/formatCredits'
 
 echarts.use([BarChart, LineChart, GridComponent, TooltipComponent, CanvasRenderer])
 
-export interface ChartItem { label: string; value: number }
+export interface ModelTokenDetail {
+  model: string
+  totalToken: number
+  inputHitToken: number
+  inputMissToken: number
+  outputToken: number
+  requestCount: number
+}
+
+export interface ChartItem { label: string; value: number; models?: ModelTokenDetail[] }
 
 const props = defineProps<{ mode: 'day' | 'month'; data: ChartItem[] }>()
 const chartRef = ref<HTMLElement>()
 let chart: echarts.ECharts | null = null
+
+function abbrev(n: number): string {
+  if (n >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + 'B'
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'
+  if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K'
+  return String(n)
+}
 
 const option = computed(() => {
   const items = props.data
@@ -43,6 +59,8 @@ const option = computed(() => {
       borderWidth: 1,
       borderRadius: 10,
       padding: [10, 14],
+      confine: true,
+      extraCssText: 'max-width: 360px;',
       textStyle: {
         color: '#e5e7eb',
         fontSize: 11,
@@ -53,7 +71,33 @@ const option = computed(() => {
         const idx = p.dataIndex
         const raw = p.value as number
         const detail = formatTokenDetail(raw)
-        const dateStr = isBar ? formatDayLabel(items[idx].label) : items[idx].label
+        const item = items[idx]
+        const dateStr = isBar ? formatDayLabel(item.label) : item.label
+        const models = item.models
+        if (models && models.length) {
+          const header = `<div style="display:flex;align-items:center;gap:6px;font-size:9px;color:#64748b;margin:5px 0 2px;padding-bottom:3px;border-bottom:1px solid rgba(94,234,212,0.1)">
+            <span style="min-width:80px;flex-shrink:0"></span>
+            <span style="min-width:42px;text-align:right"><span style="color:#a5f3fc">●</span> 命中</span>
+            <span style="min-width:42px;text-align:right"><span style="color:#fde68a">●</span> 未命中</span>
+            <span style="min-width:38px;text-align:right"><span style="color:#c4b5fd">●</span> 输出</span>
+            <span style="text-align:right">请求</span>
+          </div>`
+          const rows = models.map((m: ModelTokenDetail) =>
+            `<div style="display:flex;align-items:center;gap:6px;font-size:10px;padding:2px 0;border-top:1px solid rgba(94,234,212,0.08)">
+              <span style="color:#67e8f9;font-weight:600;min-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0" title="${m.model}">${m.model}</span>
+              <span style="color:#a5f3fc;font-variant-numeric:tabular-nums;min-width:42px;text-align:right">${abbrev(m.inputHitToken)}</span>
+              <span style="color:#fde68a;font-variant-numeric:tabular-nums;min-width:42px;text-align:right">${abbrev(m.inputMissToken)}</span>
+              <span style="color:#c4b5fd;font-variant-numeric:tabular-nums;min-width:38px;text-align:right">${abbrev(m.outputToken)}</span>
+              <span style="color:#94a3b8;font-variant-numeric:tabular-nums;text-align:right">${m.requestCount}</span>
+            </div>`
+          ).join('')
+          return `<div style="margin-bottom:4px;font-size:12px;font-weight:600;color:#5eead4">${dateStr}</div>
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+                    <span style="font-size:10px;color:#94a3b8">总消耗</span>
+                    <span style="font-size:13px;font-weight:700;color:#e5e7eb;font-variant-numeric:tabular-nums">${detail.full}</span>
+                  </div>
+                  ${header}${rows}`
+        }
         return `<div style="margin-bottom:6px;font-size:12px;font-weight:600;color:#5eead4">${dateStr}</div>
                 <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">消耗 Token</div>
                 <div style="font-size:14px;font-weight:700;color:#e5e7eb;margin-bottom:3px;font-variant-numeric:tabular-nums">${detail.full}</div>
@@ -128,14 +172,12 @@ const option = computed(() => {
   }
 })
 
-/** 日标签转为 MM-dd 格式（如 "12" → "06-12"） */
 function formatDayLabel(day: string): string {
   const now = new Date()
   const mm = String(now.getMonth() + 1).padStart(2, '0')
   return `${mm}-${day.padStart(2, '0')}`
 }
 
-/** X 轴标签：显示 MM-dd，空间不足时只显示 dd */
 function formatDayAxis(day: string): string {
   return day.padStart(2, '0')
 }
