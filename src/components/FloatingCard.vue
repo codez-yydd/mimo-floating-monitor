@@ -15,6 +15,7 @@
         :total="store.snapshot?.totalCredits"
       />
       <ProgressBar :percent="store.displayPercent" />
+      <TodayUsage />
 
       <div class="chart-area" data-no-drag>
         <div class="chart-toolbar">
@@ -48,6 +49,7 @@ import UsageSummary from './UsageSummary.vue'
 import ProgressBar from './ProgressBar.vue'
 import ModeSwitch from './ModeSwitch.vue'
 import UsageChart from './UsageChart.vue'
+import TodayUsage from './TodayUsage.vue'
 
 const store = useUsageStore()
 const chartMode = ref<'day' | 'month'>('day')
